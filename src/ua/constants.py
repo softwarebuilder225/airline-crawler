@@ -1,4 +1,4 @@
-from crawlers.constants import CabinClass
+from src.constants import CabinClass
 
 CabinClassCodeMapping = {
     CabinClass.Economy: "MIN-ECONOMY-SURP-OR-DISP",

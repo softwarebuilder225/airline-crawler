@@ -1,4 +1,4 @@
-from crawlers.constants import CabinClass
+from src.constants import CabinClass
 
 CabinClass2BookingCode = {
     CabinClass.Economy: ["B", "G", "H", "K", "L", "M", "N", "O", "Q", "V", "S", "Y"],

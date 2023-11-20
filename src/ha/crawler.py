@@ -11,12 +11,12 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.remote.webdriver import WebElement
 from selenium.webdriver.support.wait import WebDriverWait
 
-from crawlers import constants as c
-from crawlers.base import SeleniumBasedAirlineCrawler
-from crawlers.exceptions import NoSearchResult, AirportNotSupported, LoginFailed
-from crawlers.ha.constants import CabinClassCodeMapping
-from crawlers.schema import CashFee, Flight, FlightSegment
-from crawlers.utils import (
+from src import constants as c
+from src.base import SeleniumBasedAirlineCrawler
+from src.exceptions import NoSearchResult, AirportNotSupported, LoginFailed
+from src.ha.constants import CabinClassCodeMapping
+from src.schema import CashFee, Flight, FlightSegment
+from src.utils import (
     convert_k_to_float,
     extract_currency_and_amount,
     parse_date,

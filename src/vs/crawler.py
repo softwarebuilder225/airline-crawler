@@ -12,17 +12,17 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.remote.webdriver import WebElement
 
-from crawlers import constants as c
-from crawlers.base import SeleniumBasedAirlineCrawler
-from crawlers.exceptions import NoSearchResult, AirportNotSupported
-from crawlers.schema import CashFee, Flight, FlightSegment
-from crawlers.utils import (
+from src import constants as c
+from src.base import SeleniumBasedAirlineCrawler
+from src.exceptions import NoSearchResult, AirportNotSupported
+from src.schema import CashFee, Flight, FlightSegment
+from src.utils import (
     convert_k_to_float,
     extract_currency_and_amount,
     parse_date,
     parse_time,
 )
-from crawlers.vs.constants import CabinClassCodeMapping
+from src.vs.constants import CabinClassCodeMapping
 
 logger = logging.getLogger(__name__)
 

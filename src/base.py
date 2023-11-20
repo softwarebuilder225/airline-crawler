@@ -13,8 +13,8 @@ from selenium.webdriver.remote.webdriver import WebDriver, WebElement
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.wait import WebDriverWait
 
-from crawlers import constants as c
-from crawlers.exceptions import (
+from src import constants as c
+from src.exceptions import (
     AirportNotSupported,
     CrawlerException,
     DepartureDateNotSelectable,
@@ -24,8 +24,8 @@ from crawlers.exceptions import (
     OnewayNotSelectable,
     OriginNotSelectable,
 )
-from crawlers.proxy import PrivateProxyService, ProxyExtension
-from crawlers.schema import Flight
+from src.proxy import PrivateProxyService, ProxyExtension
+from src.schema import Flight
 
 logger = logging.getLogger(__name__)
 

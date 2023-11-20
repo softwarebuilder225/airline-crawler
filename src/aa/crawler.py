@@ -4,12 +4,12 @@ from typing import List
 
 import requests
 
-from crawlers.aa.constants import BookingCode2AmericanCabinClass, CabinClass2BookingCode
-from crawlers.aa.headers import GET_FLIGHT_POINTS_HEADDER
-from crawlers.base import RequestsBasedAirlineCrawler
-from crawlers.constants import Airline, CabinClass
-from crawlers.exceptions import LiveCheckerException
-from crawlers.schema import CashFee, Flight, FlightSegment
+from src.aa.constants import BookingCode2AmericanCabinClass, CabinClass2BookingCode
+from src.aa.headers import GET_FLIGHT_POINTS_HEADDER
+from src.base import RequestsBasedAirlineCrawler
+from src.constants import Airline, CabinClass
+from src.exceptions import LiveCheckerException
+from src.schema import CashFee, Flight, FlightSegment
 
 FlightTime = namedtuple("FlightTime", ["date", "time", "timezone"])
 

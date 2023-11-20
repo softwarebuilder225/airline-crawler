@@ -1,5 +1,5 @@
 from typing import Union
 
-from crawlers.constants import Airline
+from src.constants import Airline
 
 SmartAirlineType = Union[Airline, str]

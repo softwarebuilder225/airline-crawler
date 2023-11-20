@@ -1,7 +1,7 @@
 import datetime
 from typing import Optional, Union
 
-from crawlers.types import SmartAirlineType
+from src.types import SmartAirlineType
 
 
 class CrawlerException(Exception):
