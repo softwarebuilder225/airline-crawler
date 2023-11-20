@@ -1,0 +1,42 @@
+import os
+from collections import namedtuple
+from enum import Enum
+
+LOWEST_SLEEP = 0.5
+LOW_SLEEP = 1
+DEFAULT_SLEEP = 5
+MEDIUM_SLEEP = 10
+HIGH_SLEEP = 30
+HIGHEST_SLEEP = 60
+RETRY_COUNT = 2
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+AirlineCredential = namedtuple("Credential", ["user_name", "password"])
+
+
+class CabinClass(Enum):
+    Economy = "economy"
+    PremiumEconomy = "premium_economy"
+    Business = "business"
+    First = "first"
+
+
+class Airline(Enum):
+    AmericanAirline = "AA"
+    AirCanada = "AC"
+    VirginAtlantic = "VS"
+    DeltaAirline = "DL"
+    UnitedAirline = "UA"
+    HawaiianAirline = "HA"
+
+
+class AuthenticationRequiredAirline(Enum):
+    HawaiianAirline = "HA"
+
+
+Credentials = {
+    AuthenticationRequiredAirline.HawaiianAirline: [
+        AirlineCredential(user_name="zachburau", password="Mgoblue16!"),
+        AirlineCredential(user_name="jojnson1978yahoo", password="Pancakes123!"),
+    ]
+}

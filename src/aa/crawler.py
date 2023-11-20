@@ -1,0 +1,173 @@
+import datetime
+from collections import namedtuple
+from typing import List
+
+import requests
+
+from crawlers.aa.constants import BookingCode2AmericanCabinClass, CabinClass2BookingCode
+from crawlers.aa.headers import GET_FLIGHT_POINTS_HEADDER
+from crawlers.base import RequestsBasedAirlineCrawler
+from crawlers.constants import Airline, CabinClass
+from crawlers.exceptions import LiveCheckerException
+from crawlers.schema import CashFee, Flight, FlightSegment
+
+FlightTime = namedtuple("FlightTime", ["date", "time", "timezone"])
+
+
+def parse_datetime(time_format_string: str) -> FlightTime:
+    parsed_datetime = datetime.datetime.strptime(time_format_string, "%Y-%m-%dT%H:%M:%S.%f%z")
+    return FlightTime(
+        date=parsed_datetime.date().isoformat(),
+        time=parsed_datetime.time().isoformat(),
+        timezone=f"{parsed_datetime.tzinfo}",
+    )
+
+
+class AmericanAirlineCrawler(RequestsBasedAirlineCrawler):
+    def get_points(
+        self,
+        origin: str,
+        destination: str,
+        departure_date: datetime.date,
+        cabin_class: CabinClass = CabinClass.Economy,
+    ) -> List[Flight]:
+        flights: List[Flight] = []
+        json_data = {
+            "metadata": {
+                "selectedProducts": [],
+                "tripType": "OneWay",
+                "udo": {},
+            },
+            "passengers": [
+                {
+                    "type": "adult",
+                    "count": 1,
+                },
+            ],
+            "requestHeader": {
+                "clientId": "AAcom",
+            },
+            "slices": [
+                {
+                    "allCarriers": True,
+                    "cabin": "",
+                    "departureDate": departure_date.isoformat(),
+                    "destination": destination,
+                    "destinationNearbyAirports": False,
+                    "maxStops": None,
+                    "origin": origin,
+                    "originNearbyAirports": False,
+                },
+            ],
+            "tripOptions": {
+                "searchType": "Award",
+                "corporateBooking": False,
+                "locale": "en_US",
+            },
+            "loyaltyInfo": None,
+            "queryParams": {
+                "sliceIndex": 0,
+                "sessionId": "",
+                "solutionSet": "",
+                "solutionId": "",
+            },
+        }
+
+        try:
+            response = requests.post(
+                "https://www.aa.com/booking/api/search/itinerary",
+                headers=GET_FLIGHT_POINTS_HEADDER,
+                json=json_data,
+            )
+            if response.status_code != 200:
+                raise LiveCheckerException(
+                    airline=Airline.AmericanAirline,
+                    origin=origin,
+                    destination=destination,
+                    date=departure_date.isoformat(),
+                    data=response.text,
+                )
+
+            data = response.json()
+            if data["error"]:
+                raise LiveCheckerException(
+                    airline=Airline.AmericanAirline,
+                    origin=origin,
+                    destination=destination,
+                    date=departure_date.isoformat(),
+                    data=response.text,
+                )
+
+            slices = data.get("slices", [])
+            for slice in slices:
+                segments: List[FlightSegment] = []
+                for slice_segment in slice.get("segments", []):
+                    departure_datetime = slice_segment.get("departureDateTime")
+                    segment_departure_datetime = parse_datetime(departure_datetime) if departure_datetime else None
+
+                    arrival_datetime = slice_segment.get("arrivalDateTime")
+                    segment_arrival_datetime = parse_datetime(arrival_datetime) if arrival_datetime else None
+                    segment_aircraft = None
+                    segment_legs = slice_segment.get("legs", [])
+                    if segment_legs:
+                        segment_leg = segment_legs[0]
+                        aircraft = [
+                            segment_leg.get("aircraft", {}).get("code", ""),
+                            segment_leg.get("aircraft", {}).get("shortName", ""),
+                        ]
+                        segment_aircraft = "-".join([_it.strip() for _it in aircraft if _it.strip()])
+
+                    segments.append(
+                        FlightSegment(
+                            origin=slice_segment.get("origin", {}).get("code", ""),
+                            destination=slice_segment.get("destination", {}).get("code", ""),
+                            departure_date=segment_departure_datetime.date,
+                            departure_time=segment_arrival_datetime.time,
+                            departure_timezone=segment_arrival_datetime.timezone,
+                            arrival_date=segment_arrival_datetime.date,
+                            arrival_time=segment_arrival_datetime.time,
+                            aircraft=segment_aircraft,
+                            flight_number=slice_segment.get("flight", {}).get("flightNumber", ""),
+                            carrier=slice_segment.get("flight", {}).get("carrierCode"),
+                        )
+                    )
+
+                for cabin_price in slice.get("pricingDetail", []):
+                    extended_fare_code = cabin_price.get("extendedFareCode")
+
+                    if not extended_fare_code:
+                        continue
+
+                    fare_code = extended_fare_code[0]
+                    if fare_code not in CabinClass2BookingCode[cabin_class]:
+                        continue
+
+                    flights.append(
+                        Flight(
+                            origin=slice.get("origin", {}).get("code", ""),
+                            destination=slice.get("destination", {}).get("code", ""),
+                            cabin_class=str(cabin_class.value),
+                            airline_cabin_class=BookingCode2AmericanCabinClass[fare_code],
+                            points=cabin_price.get("perPassengerAwardPoints", -1),
+                            cash_fee=CashFee(
+                                amount=cabin_price.get("perPassengerTaxesAndFees", {}).get("amount", 0),
+                                currency=cabin_price.get("perPassengerTaxesAndFees", {}).get("currency"),
+                            ),
+                            segments=segments,
+                        )
+                    )
+
+            return flights
+        except (LiveCheckerException, Exception) as e:
+            raise e
+
+
+if __name__ == "__main__":
+    crawler = AmericanAirlineCrawler()
+    departure_date = datetime.date.today() + datetime.timedelta(days=14)
+    crawler.get_points(
+        origin="JFK",
+        destination="LAX",
+        departure_date=departure_date,
+        cabin_class=CabinClass.Economy,
+    )
