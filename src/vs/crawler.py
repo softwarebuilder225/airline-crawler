@@ -144,11 +144,14 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
         )
 
     def continue_search(self) -> None:
-        self.click_once_presence(
-            by=By.XPATH,
-            identifier="//button[contains(@class, 'flexi-continue-btn')]",
-            timeout=c.HIGH_SLEEP,
-        )
+        try:
+            self.click_once_presence(
+                by=By.XPATH,
+                identifier="//button[contains(@class, 'flexi-continue-btn')]",
+                timeout=c.HIGH_SLEEP,
+            )
+        except (TimeoutException, NoSuchElementException):
+            raise NoSearchResult(airline=self.AIRLINE)
 
     def load_more(self) -> None:
         self.click_once_presence(
@@ -372,4 +375,6 @@ if __name__ == "__main__":
         print(f"It took {end_time - start_time} seconds.")
 
     # run("PVG", "PNG", c.CabinClass.Economy)
-    run("EWR", "LHR", c.CabinClass.Economy)
+    # run("EWR", "LHR", c.CabinClass.Economy)
+    run("EWR", "LHR", c.CabinClass.PremiumEconomy)
+    run("EWR", "LHR", c.CabinClass.Business)

@@ -81,9 +81,7 @@ class SeleniumBasedCrawler:
             self._driver = None
 
     def save_screenshot(self, file_name):
-        file_path = os.path.join(c.BASE_DIR, f"screenshots/{file_name}_{datetime.datetime.now().isoformat()}.png")
-        logger.info(file_path)
-        self.driver.save_screenshot(file_path)
+        self.driver.save_screenshot(file_name)
 
     @property
     def driver(self) -> Optional[WebDriver]:
