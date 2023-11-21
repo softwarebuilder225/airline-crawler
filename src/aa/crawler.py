@@ -9,6 +9,7 @@ from src.aa.headers import GET_FLIGHT_POINTS_HEADDER
 from src.base import RequestsBasedAirlineCrawler
 from src.constants import Airline, CabinClass
 from src.exceptions import LiveCheckerException
+from src.types import SmartCabinClassType
 from src.schema import CashFee, Flight, FlightSegment
 
 FlightTime = namedtuple("FlightTime", ["date", "time", "timezone"])
@@ -24,12 +25,12 @@ def parse_datetime(time_format_string: str) -> FlightTime:
 
 
 class AmericanAirlineCrawler(RequestsBasedAirlineCrawler):
-    def get_points(
+    def run(
         self,
         origin: str,
         destination: str,
         departure_date: datetime.date,
-        cabin_class: CabinClass = CabinClass.Economy,
+        cabin_class: SmartCabinClassType = CabinClass.Economy,
     ) -> List[Flight]:
         flights: List[Flight] = []
         json_data = {
@@ -165,7 +166,7 @@ class AmericanAirlineCrawler(RequestsBasedAirlineCrawler):
 if __name__ == "__main__":
     crawler = AmericanAirlineCrawler()
     departure_date = datetime.date.today() + datetime.timedelta(days=14)
-    crawler.get_points(
+    crawler.run(
         origin="JFK",
         destination="LAX",
         departure_date=departure_date,

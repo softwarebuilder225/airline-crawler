@@ -1,5 +1,6 @@
 import datetime
 import logging
+from src.types import SmartCabinClassType
 import os
 import re
 import traceback
@@ -171,12 +172,12 @@ class RequestsBasedAirlineCrawler:
     def __init__(self):
         pass
 
-    def get_points(
+    def run(
         self,
         origin: str,
         destination: str,
         departure_date: datetime.date,
-        cabin_class: c.CabinClass = c.CabinClass.Economy,
+        cabin_class: SmartCabinClassType = c.CabinClass.Economy,
     ) -> List[Flight]:
         pass
 
@@ -305,7 +306,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         origin: str,
         destination: str,
         departure_date: str,
-        cabin_class: c.CabinClass = c.CabinClass.Economy,
+        cabin_class: SmartCabinClassType = c.CabinClass.Economy,
     ) -> List[Flight]:
         is_validated = self.validate(origin, destination, departure_date, cabin_class)
         if not is_validated:
