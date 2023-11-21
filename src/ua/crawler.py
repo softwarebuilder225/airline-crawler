@@ -74,7 +74,7 @@ class UnitedAirlineCrawler(SeleniumBasedAirlineCrawler):
     def accept_cookie(self):
         pass
 
-    def submit(self) -> None:
+    def _submit(self) -> None:
         self.click_once_clickable(
             by=By.XPATH,
             identifier='//form[@id="bookFlightForm"]//button[@type="submit"]',

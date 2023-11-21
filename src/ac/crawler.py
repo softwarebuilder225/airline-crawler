@@ -110,7 +110,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         except NoSuchElementException:
             pass
 
-    def submit(self) -> None:
+    def _submit(self) -> None:
         self.click_once_clickable(
             by=By.XPATH,
             identifier="//button[@id='bkmgFlights_findButton']",
@@ -141,6 +141,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
     def extract_flight_detail(
         self, flight_row_element: WebElement, departure_date: datetime.date
     ) -> List[FlightSegment]:
+        logger.info("Extracting Flight Details...")
         flight_segments: List[FlightSegment] = []
 
         # click detail element
@@ -262,6 +263,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
     def extract_sub_classes_points(
         self, flight_row_element: WebElement, cabin_class: c.CabinClass = c.CabinClass.Economy
     ) -> Optional[Dict[str, dict]]:
+        logger.info("Extracting Sub Sub Classes points...")
         cabin_class_code = CabinClassCodeMapping[cabin_class]
         points_by_fare_names: Dict[str, dict] = {}
         try:
@@ -333,7 +335,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
             raise NoSearchResult(airline=self.AIRLINE)
 
         flights: List[Flight] = []
-
+        logger.info(f"Found {len(flight_search_results)} flights...")
         for index, flight_search_result in enumerate(flight_search_results):
             logger.info(f"Retrieving the detail of search item => index: {index}...")
 

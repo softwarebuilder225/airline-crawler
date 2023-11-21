@@ -7,6 +7,12 @@ from src.types import SmartAirlineType
 class CrawlerException(Exception):
     pass
 
+    def __str__(self):
+        if hasattr(self, "message"):
+            return self.message
+        else:
+            return super().__str__()
+
 
 class LiveCheckerException(Exception):
     def __init__(

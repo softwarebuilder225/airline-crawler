@@ -1,6 +1,5 @@
 import datetime
 import logging
-from src.types import SmartCabinClassType
 import os
 import re
 import traceback
@@ -27,6 +26,7 @@ from src.exceptions import (
 )
 from src.proxy import PrivateProxyService, ProxyExtension
 from src.schema import Flight
+from src.types import SmartCabinClassType, SmartDateType
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +39,7 @@ class SeleniumBasedCrawler:
         self.proxy_service = PrivateProxyService()
 
     def setup_driver(self):
+        logger.info("Setting Web Driver...")
         caps = DesiredCapabilities.CHROME
         caps["pageLoadStrategy"] = "eager"
 
@@ -64,7 +65,6 @@ class SeleniumBasedCrawler:
 
         chrome_options.add_argument(f"--load-extension={proxy_extension.directory}")
 
-        logger.info("Creating Web Driver...")
         driver = uc.Chrome(
             options=chrome_options,
             desired_capabilities=caps,
@@ -72,6 +72,7 @@ class SeleniumBasedCrawler:
 
         driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         self._driver = driver
+        logger.info("Driver is ready")
         return driver
 
     def quit_driver(self):
@@ -169,10 +170,12 @@ class SeleniumBasedCrawler:
 
 
 class RequestsBasedAirlineCrawler:
+    NEED_VIRTUAL_DISPLAY = False
+
     def __init__(self):
         pass
 
-    def run(
+    def _run(
         self,
         origin: str,
         destination: str,
@@ -181,16 +184,38 @@ class RequestsBasedAirlineCrawler:
     ) -> List[Flight]:
         pass
 
+    def run(
+        self,
+        origin: str,
+        destination: str,
+        departure_date: SmartDateType,
+        cabin_class: SmartCabinClassType = c.CabinClass.Economy,
+    ) -> List[Flight]:
+        if isinstance(cabin_class, str):
+            cabin_class = c.CabinClass(cabin_class)
+
+        if isinstance(departure_date, str):
+            departure_date = datetime.date.fromisoformat(departure_date)
+
+        return self._run(
+            origin=origin,
+            destination=destination,
+            departure_date=departure_date,
+            cabin_class=cabin_class,
+        )
+
 
 class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
     AIRLINE = ""
     REQUIRED_LOGIN = False
+    NEED_VIRTUAL_DISPLAY = True
 
     def _select_oneway(self) -> None:
         raise NotImplementedError("`_choose_oneway` should be implemented")
 
     def select_oneway(self) -> None:
         try:
+            logger.info("Selecting one way...")
             self._select_oneway()
         except Exception:
             raise OnewayNotSelectable(
@@ -202,6 +227,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_miles(self) -> None:
         try:
+            logger.info("Selecting miles...")
             self._select_miles()
         except Exception:
             raise MileNotSelectable(airline=self.AIRLINE)
@@ -211,11 +237,11 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_origin(self, origin: str) -> None:
         try:
+            logger.info(f"Selecting origin airport({origin})...")
             self._select_origin(origin)
         except AirportNotSupported as e:
             raise e
-        except Exception as e:
-            logger.error(f"Unable to select Origin Airport: {origin} due to {e}")
+        except Exception:
             raise OriginNotSelectable(airline=self.AIRLINE, airport=origin)
 
     def _select_destination(self, origin: str) -> None:
@@ -223,6 +249,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_destination(self, destination: str) -> None:
         try:
+            logger.info(f"Selecting destination airport({destination})...")
             self._select_destination(destination)
         except AirportNotSupported as e:
             raise e
@@ -234,6 +261,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_date(self, departure_date: datetime.date) -> None:
         try:
+            logger.info(f"Selecting departure date({departure_date})...")
             self._select_date(departure_date)
         except Exception:
             raise DepartureDateNotSelectable(
@@ -244,11 +272,19 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
     def accept_cookie(self):
         raise NotImplementedError("`accept_cookie` should be implemented")
 
+    def _submit(self):
+        raise NotImplementedError("`_submit` should be implemented")
+
     def submit(self):
-        raise NotImplementedError("`submit` should be implemented")
+        logger.info("Submitting...")
+        self._submit()
+
+    def _login(self):
+        pass
 
     def login(self):
-        pass
+        logger.info("Logging into...")
+        self._login()
 
     def search(
         self,
@@ -257,6 +293,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
     ) -> None:
+        logger.info("Searching...")
         self.select_oneway()
         self.select_origin(origin)
         self.select_destination(destination)
@@ -287,12 +324,12 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         self,
         origin: str,
         destination: str,
-        departure_date: str,
+        departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
     ):
         if len(origin) != 3 or len(destination) != 3:
             return False
-        if datetime.date.fromisoformat(departure_date) < datetime.date.today():
+        if departure_date < datetime.date.today():
             return False
         if self.AIRLINE == c.Airline.VirginAtlantic and cabin_class == c.CabinClass.First:
             return False
@@ -305,25 +342,31 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         self,
         origin: str,
         destination: str,
-        departure_date: str,
+        departure_date: SmartDateType,
         cabin_class: SmartCabinClassType = c.CabinClass.Economy,
     ) -> List[Flight]:
+        if isinstance(cabin_class, str):
+            cabin_class = c.CabinClass(cabin_class)
+
+        if isinstance(departure_date, str):
+            departure_date = datetime.date.fromisoformat(departure_date)
+
         is_validated = self.validate(origin, destination, departure_date, cabin_class)
         if not is_validated:
             return []
 
-        departure_date = datetime.date.fromisoformat(departure_date)
         try:
             self.setup_driver()
             # self.check_ip_address()
+            logger.info(f"Go to {self.HOME_PAGE_URL}")
             self.driver.get(self.HOME_PAGE_URL)
             if self.REQUIRED_LOGIN:
                 self.login()
             self.search(origin, destination, departure_date, cabin_class)
             return self._run(origin, destination, departure_date, cabin_class)
         except (AirportNotSupported, NoSearchResult) as e:
-            logger.error(f"{e} - {e.message}")
-            pass
+            logger.error(f"{e.message}")
+            return []
         except Exception as e:
             logger.error(e)
             raise e

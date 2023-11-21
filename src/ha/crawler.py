@@ -13,7 +13,7 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 from src import constants as c
 from src.base import SeleniumBasedAirlineCrawler
-from src.exceptions import NoSearchResult, AirportNotSupported, LoginFailed
+from src.exceptions import AirportNotSupported, LoginFailed, NoSearchResult
 from src.ha.constants import CabinClassCodeMapping
 from src.schema import CashFee, Flight, FlightSegment
 from src.utils import (
@@ -103,7 +103,7 @@ class HawaiianAirlineCrawler(SeleniumBasedAirlineCrawler):
     def accept_cookie(self):
         pass
 
-    def submit(self) -> None:
+    def _submit(self) -> None:
         self.find_and_click_element(
             by=By.XPATH,
             identifier="//button[contains(@class, 'btn-cta-search')]",
@@ -251,7 +251,7 @@ class HawaiianAirlineCrawler(SeleniumBasedAirlineCrawler):
 
         return flights
 
-    def login(self):
+    def _login(self):
         credential = self.credentials.pop(0)
         username_input = self.wait_until_presence(
             by=By.XPATH,
@@ -302,7 +302,6 @@ class HawaiianAirlineCrawler(SeleniumBasedAirlineCrawler):
 if __name__ == "__main__":
     import json
     from dataclasses import asdict
-
 
     def run(origin, destination, cabin_class):
         start_time = time.perf_counter()

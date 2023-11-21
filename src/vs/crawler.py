@@ -14,7 +14,7 @@ from selenium.webdriver.remote.webdriver import WebElement
 
 from src import constants as c
 from src.base import SeleniumBasedAirlineCrawler
-from src.exceptions import NoSearchResult, AirportNotSupported
+from src.exceptions import AirportNotSupported, NoSearchResult
 from src.schema import CashFee, Flight, FlightSegment
 from src.utils import (
     convert_k_to_float,
@@ -136,7 +136,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
         except TimeoutException:
             pass
 
-    def submit(self) -> None:
+    def _submit(self) -> None:
         self.click_once_clickable(
             by=By.XPATH,
             identifier="//button[@id='btnSubmit']",
@@ -160,6 +160,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
     def extract_points(
         self, flight_row_element: WebElement, cabin_class: c.CabinClass = c.CabinClass.Economy
     ) -> Optional[Tuple[str, float, CashFee]]:
+        logger.info("Extracting points...")
         airline_cabin_class = CabinClassCodeMapping[cabin_class]
         price_btn = flight_row_element.find_element(
             By.XPATH,
@@ -199,6 +200,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
             return None
 
     def extract_flight_detail(self, flight_row_element: WebElement) -> List[FlightSegment]:
+        logger.info("Extracting Flight Detail..")
         self.find_and_click_element(
             by=By.XPATH,
             identifier='.//div[contains(@class, "detailsInfo")]//div[contains(@class, "detailsRow")]'
@@ -291,7 +293,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
         return segments
 
     def extract(self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy) -> List[Flight]:
-
+        logger.info("Extracting...")
         try:
             search_results = self.wait_until_all_visible(
                 by=By.XPATH,
@@ -301,6 +303,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
         except (TimeoutException, StaleElementReferenceException):
             raise NoSearchResult(airline=self.AIRLINE)
         flights: List[Flight] = []
+        logger.info(f"Found {len(search_results)} flights...")
         for index, flight_row_element in enumerate(search_results):
             try:
                 fare = self.extract_points(flight_row_element, cabin_class=cabin_class)
@@ -348,7 +351,6 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
 if __name__ == "__main__":
     import json
     from dataclasses import asdict
-
 
     def run(origin, destination, cabin_class):
         start_time = time.perf_counter()

@@ -135,7 +135,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
             timeout=c.MEDIUM_SLEEP,
         )
 
-    def submit(self) -> None:
+    def _submit(self) -> None:
         self.click_once_clickable(
             by=By.XPATH,
             identifier="//button[@id='btn-book-submit']",
@@ -167,6 +167,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
     def extract_points(
         self, flight_row_element: WebElement, cabin_classes: List[Tuple[int, str]]
     ) -> List[Tuple[str, float, CashFee]]:
+        logger.info("Found points...")
         ret = []
         fares = self.find_elements(
             by=By.XPATH,
@@ -202,6 +203,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
         flight_row_element: WebElement,
         departure_date: datetime.date,
     ) -> List[FlightSegment]:
+        logger.info("extracting flight details...")
         # click detail button
         self.find_and_click_element(
             by=By.XPATH,
@@ -358,6 +360,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
             raise NoSearchResult(airline=self.AIRLINE)
 
         flights: List[Flight] = []
+        logger.info(f"Found {len(search_results)} flights...")
         for index, flight_row_element in enumerate(search_results):
             fares = self.extract_points(flight_row_element, brand_cabin_classes)
             if not fares:
