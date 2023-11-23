@@ -1,6 +1,6 @@
 import datetime
 from collections import namedtuple
-from typing import List
+from typing import Iterator, List
 
 import requests
 
@@ -24,14 +24,15 @@ def parse_datetime(time_format_string: str) -> FlightTime:
 
 
 class AmericanAirlineCrawler(RequestsBasedAirlineCrawler):
+    AIRLINE = Airline.AmericanAirline
+
     def _run(
         self,
         origin: str,
         destination: str,
         departure_date: datetime.date,
         cabin_class: CabinClass = CabinClass.Economy,
-    ) -> List[Flight]:
-        flights: List[Flight] = []
+    ) -> Iterator[Flight]:
         json_data = {
             "metadata": {
                 "selectedProducts": [],
@@ -142,32 +143,45 @@ class AmericanAirlineCrawler(RequestsBasedAirlineCrawler):
                     if fare_code not in CabinClass2BookingCode[cabin_class]:
                         continue
 
-                    flights.append(
-                        Flight(
-                            origin=slice.get("origin", {}).get("code", ""),
-                            destination=slice.get("destination", {}).get("code", ""),
-                            cabin_class=str(cabin_class.value),
-                            airline_cabin_class=BookingCode2AmericanCabinClass[fare_code],
-                            points=cabin_price.get("perPassengerAwardPoints", -1),
-                            cash_fee=CashFee(
-                                amount=cabin_price.get("perPassengerTaxesAndFees", {}).get("amount", 0),
-                                currency=cabin_price.get("perPassengerTaxesAndFees", {}).get("currency"),
-                            ),
-                            segments=segments,
-                        )
+                    yield Flight(
+                        origin=slice.get("origin", {}).get("code", ""),
+                        destination=slice.get("destination", {}).get("code", ""),
+                        cabin_class=str(cabin_class.value),
+                        airline_cabin_class=BookingCode2AmericanCabinClass[fare_code],
+                        points=cabin_price.get("perPassengerAwardPoints", -1),
+                        cash_fee=CashFee(
+                            amount=cabin_price.get("perPassengerTaxesAndFees", {}).get("amount", 0),
+                            currency=cabin_price.get("perPassengerTaxesAndFees", {}).get("currency"),
+                        ),
+                        segments=segments,
                     )
 
-            return flights
         except (LiveCheckerException, Exception) as e:
             raise e
 
 
 if __name__ == "__main__":
-    crawler = AmericanAirlineCrawler()
-    departure_date = datetime.date.today() + datetime.timedelta(days=14)
-    crawler.run(
-        origin="JFK",
-        destination="LAX",
-        departure_date=departure_date,
-        cabin_class=CabinClass.Economy,
-    )
+    import json
+    import time
+    from dataclasses import asdict
+
+    def run(origin, destination, cabin_class):
+        start_time = time.perf_counter()
+        crawler = AmericanAirlineCrawler()
+        departure_date = datetime.date.today() + datetime.timedelta(days=14)
+        flights = list(
+            crawler.run(
+                origin=origin,
+                destination=destination,
+                departure_date=departure_date,
+                cabin_class=cabin_class,
+            )
+        )
+        end_time = time.perf_counter()
+
+        if flights:
+            with open(f"{crawler.AIRLINE.value}-{origin}-{destination}-{cabin_class.value}.json", "w") as f:
+                json.dump([asdict(flight) for flight in flights], f, indent=2)
+        else:
+            print("No result")
+        print(f"It took {end_time - start_time} seconds.")

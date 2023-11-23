@@ -1,9 +1,8 @@
 import datetime
 import logging
-import os
 import re
 import traceback
-from typing import List, Optional
+from typing import Iterator, List, Optional
 
 import undetected_chromedriver as uc
 from retry import retry
@@ -179,7 +178,7 @@ class RequestsBasedAirlineCrawler:
         destination: str,
         departure_date: datetime.date,
         cabin_class: SmartCabinClassType = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         pass
 
     def run(
@@ -188,19 +187,20 @@ class RequestsBasedAirlineCrawler:
         destination: str,
         departure_date: SmartDateType,
         cabin_class: SmartCabinClassType = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         if isinstance(cabin_class, str):
             cabin_class = c.CabinClass(cabin_class)
 
         if isinstance(departure_date, str):
             departure_date = datetime.date.fromisoformat(departure_date)
 
-        return self._run(
+        for flight in self._run(
             origin=origin,
             destination=destination,
             departure_date=departure_date,
             cabin_class=cabin_class,
-        )
+        ):
+            yield flight
 
 
 class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
@@ -306,7 +306,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         destination: str,
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         pass
 
     def check_ip_address(self):
@@ -342,7 +342,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         destination: str,
         departure_date: SmartDateType,
         cabin_class: SmartCabinClassType = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         if isinstance(cabin_class, str):
             cabin_class = c.CabinClass(cabin_class)
 
@@ -361,7 +361,8 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
             if self.REQUIRED_LOGIN:
                 self.login()
             self.search(origin, destination, departure_date, cabin_class)
-            return self._run(origin, destination, departure_date, cabin_class)
+            for flight in self._run(origin, destination, departure_date, cabin_class):
+                yield flight
         except (AirportNotSupported, NoSearchResult) as e:
             logger.error(f"{e.message}")
             return []

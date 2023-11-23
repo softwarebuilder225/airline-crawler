@@ -2,7 +2,7 @@ import datetime
 import logging
 import re
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
 
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
 from selenium.webdriver.common.by import By
@@ -315,7 +315,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         self,
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         try:
             logger.info("Searching results...")
             flight_search_results = self.wait_until_all_visible(
@@ -334,7 +334,6 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         if CabinClassCodeMapping[cabin_class] not in provided_cabin_classes:
             raise NoSearchResult(airline=self.AIRLINE)
 
-        flights: List[Flight] = []
         logger.info(f"Found {len(flight_search_results)} flights...")
         for index, flight_search_result in enumerate(flight_search_results):
             logger.info(f"Retrieving the detail of search item => index: {index}...")
@@ -349,18 +348,15 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
                 raise e
 
             for fare_name, points_and_cash in points_by_fare_names.items():
-                flights.append(
-                    Flight(
-                        origin=segments[0].origin,
-                        destination=segments[-1].destination,
-                        cabin_class=cabin_class.value,
-                        airline_cabin_class=fare_name,
-                        points=points_and_cash["points"],
-                        cash_fee=points_and_cash["cash_fee"],
-                        segments=segments,
-                    )
+                yield Flight(
+                    origin=segments[0].origin,
+                    destination=segments[-1].destination,
+                    cabin_class=cabin_class.value,
+                    airline_cabin_class=fare_name,
+                    points=points_and_cash["points"],
+                    cash_fee=points_and_cash["cash_fee"],
+                    segments=segments,
                 )
-        return flights
 
     def _run(
         self,
@@ -368,9 +364,10 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         destination: str,
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         self.continue_search()
-        return self.extract(departure_date, cabin_class)
+        for flight in self.extract(departure_date, cabin_class):
+            yield flight
 
 
 if __name__ == "__main__":
@@ -382,11 +379,13 @@ if __name__ == "__main__":
         crawler = AirCanadaCrawler()
         departure_date = datetime.date.today() + datetime.timedelta(days=14)
 
-        flights = crawler.run(
-            origin=origin,
-            destination=destination,
-            departure_date=departure_date.isoformat(),
-            cabin_class=cabin_class,
+        flights = list(
+            crawler.run(
+                origin=origin,
+                destination=destination,
+                departure_date=departure_date.isoformat(),
+                cabin_class=cabin_class,
+            )
         )
         end_time = time.perf_counter()
 

@@ -1,7 +1,7 @@
 import datetime
 import logging
 import time
-from typing import List, Optional, Tuple
+from typing import Iterator, List, Optional, Tuple
 
 from selenium.common.exceptions import (
     NoSuchElementException,
@@ -295,7 +295,9 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
             )
         return segments
 
-    def extract(self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy) -> List[Flight]:
+    def extract(
+        self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy
+    ) -> Iterator[Flight]:
         logger.info("Extracting...")
         try:
             search_results = self.wait_until_all_visible(
@@ -305,7 +307,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
             )
         except (TimeoutException, StaleElementReferenceException):
             raise NoSearchResult(airline=self.AIRLINE)
-        flights: List[Flight] = []
+
         logger.info(f"Found {len(search_results)} flights...")
         for index, flight_row_element in enumerate(search_results):
             try:
@@ -315,16 +317,14 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
 
                 fare_name, points, cash_fee = fare
                 segments = self.extract_flight_detail(flight_row_element)
-                flights.append(
-                    Flight(
-                        origin=segments[0].origin,
-                        destination=segments[-1].destination,
-                        cabin_class=cabin_class.value,
-                        airline_cabin_class=fare_name,
-                        points=points,
-                        cash_fee=cash_fee,
-                        segments=segments,
-                    )
+                yield Flight(
+                    origin=segments[0].origin,
+                    destination=segments[-1].destination,
+                    cabin_class=cabin_class.value,
+                    airline_cabin_class=fare_name,
+                    points=points,
+                    cash_fee=cash_fee,
+                    segments=segments,
                 )
 
                 self.click_once_presence(
@@ -338,17 +338,16 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
                 logging.info(f"The detail of search item is not retrieved => index: {index}. error: {e}")
                 continue
 
-        return flights
-
     def _run(
         self,
         origin: str,
         destination: str,
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         self.continue_search()
-        return self.extract(departure_date, cabin_class)
+        for flight in self.extract(departure_date, cabin_class):
+            yield flight
 
 
 if __name__ == "__main__":
@@ -360,11 +359,13 @@ if __name__ == "__main__":
         crawler = VirginAtlanticCrawler()
         departure_date = datetime.date.today() + datetime.timedelta(days=14)
 
-        flights = crawler.run(
-            origin=origin,
-            destination=destination,
-            departure_date=departure_date.isoformat(),
-            cabin_class=cabin_class,
+        flights = list(
+            crawler.run(
+                origin=origin,
+                destination=destination,
+                departure_date=departure_date.isoformat(),
+                cabin_class=cabin_class,
+            )
         )
         end_time = time.perf_counter()
         if flights:
@@ -376,5 +377,5 @@ if __name__ == "__main__":
 
     # run("PVG", "PNG", c.CabinClass.Economy)
     # run("EWR", "LHR", c.CabinClass.Economy)
-    run("EWR", "LHR", c.CabinClass.PremiumEconomy)
+    # run("EWR", "LHR", c.CabinClass.PremiumEconomy)
     run("EWR", "LHR", c.CabinClass.Business)

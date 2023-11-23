@@ -3,7 +3,7 @@ import logging
 import random
 import re
 import time
-from typing import List, Optional, Tuple
+from typing import Iterator, List, Optional, Tuple
 
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
 from selenium.webdriver.common.by import By
@@ -217,7 +217,7 @@ class HawaiianAirlineCrawler(SeleniumBasedAirlineCrawler):
     def extract(
         self,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         try:
             search_results = self.wait_until_all_visible(
                 by=By.XPATH,
@@ -228,7 +228,6 @@ class HawaiianAirlineCrawler(SeleniumBasedAirlineCrawler):
         except (NoSuchElementException, TimeoutException):
             raise NoSearchResult(airline=self.AIRLINE)
 
-        flights: List[Flight] = []
         for index, flight_row_element in enumerate(search_results):
             fare = self.extract_points(flight_row_element, cabin_class)
             if fare is None:
@@ -237,19 +236,15 @@ class HawaiianAirlineCrawler(SeleniumBasedAirlineCrawler):
             fare_name, points, cash_fee = fare
 
             segments = self.extract_flight_detail(flight_row_element)
-            flights.append(
-                Flight(
-                    origin=segments[0].origin,
-                    destination=segments[-1].destination,
-                    cabin_class=cabin_class.value,
-                    airline_cabin_class=fare_name,
-                    points=points,
-                    cash_fee=cash_fee,
-                    segments=segments,
-                )
+            yield Flight(
+                origin=segments[0].origin,
+                destination=segments[-1].destination,
+                cabin_class=cabin_class.value,
+                airline_cabin_class=fare_name,
+                points=points,
+                cash_fee=cash_fee,
+                segments=segments,
             )
-
-        return flights
 
     def _login(self):
         credential = self.credentials.pop(0)
@@ -308,11 +303,13 @@ if __name__ == "__main__":
         crawler = HawaiianAirlineCrawler()
         travel_departure_date = datetime.date.today() + datetime.timedelta(days=14)
 
-        flights = crawler.run(
-            origin=origin,
-            destination=destination,
-            departure_date=travel_departure_date.isoformat(),
-            cabin_class=cabin_class,
+        flights = list(
+            crawler.run(
+                origin=origin,
+                destination=destination,
+                departure_date=travel_departure_date.isoformat(),
+                cabin_class=cabin_class,
+            )
         )
         end_time = time.perf_counter()
         if flights:

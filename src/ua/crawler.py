@@ -2,7 +2,7 @@ import datetime
 import logging
 import re
 import time
-from typing import List, Optional, Tuple
+from typing import Iterator, List, Optional, Tuple
 
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
 from selenium.webdriver.common.by import By
@@ -263,9 +263,9 @@ class UnitedAirlineCrawler(SeleniumBasedAirlineCrawler):
             if flight_details_link:
                 self.click_element(flight_details_link)
 
-    def extract(self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy) -> List[Flight]:
-        flights: List[Flight] = []
-
+    def extract(
+        self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy
+    ) -> Iterator[Flight]:
         flight_rows = self.driver.find_elements(By.XPATH, '//div[contains(@class, "GridItem-styles__flightRow")]')
 
         for flight_index, flight_row_element in enumerate(flight_rows):
@@ -278,21 +278,17 @@ class UnitedAirlineCrawler(SeleniumBasedAirlineCrawler):
 
                 fare_name, points, cash_fee = fare
                 segments = self.extract_flight_detail(flight_row_element, departure_date)
-                flights.append(
-                    Flight(
-                        origin=segments[0].origin,
-                        destination=segments[-1].destination,
-                        cabin_class=cabin_class.value,
-                        airline_cabin_class=fare_name,
-                        points=points,
-                        cash_fee=cash_fee,
-                        segments=segments,
-                    )
+                yield Flight(
+                    origin=segments[0].origin,
+                    destination=segments[-1].destination,
+                    cabin_class=cabin_class.value,
+                    airline_cabin_class=fare_name,
+                    points=points,
+                    cash_fee=cash_fee,
+                    segments=segments,
                 )
             except Exception:
                 continue
-
-        return flights
 
     def _run(
         self,
@@ -300,11 +296,12 @@ class UnitedAirlineCrawler(SeleniumBasedAirlineCrawler):
         destination: str,
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
-    ):
+    ) -> Iterator[Flight]:
         self.continue_search()
         self.close_login_dialog()
         self.load_more()
-        self.extract(departure_date=departure_date, cabin_class=cabin_class)
+        for flight in self.extract(departure_date=departure_date, cabin_class=cabin_class):
+            yield flight
 
 
 if __name__ == "__main__":
@@ -316,11 +313,13 @@ if __name__ == "__main__":
         crawler = UnitedAirlineCrawler()
         travel_departure_date = datetime.date.today() + datetime.timedelta(days=14)
 
-        flights = crawler.run(
-            origin=origin,
-            destination=destination,
-            departure_date=travel_departure_date.isoformat(),
-            cabin_class=cabin_class,
+        flights = list(
+            crawler.run(
+                origin=origin,
+                destination=destination,
+                departure_date=travel_departure_date.isoformat(),
+                cabin_class=cabin_class,
+            )
         )
         end_time = time.perf_counter()
         if flights is not None:

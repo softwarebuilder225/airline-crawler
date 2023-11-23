@@ -1,7 +1,7 @@
 import datetime
 import logging
 import time
-from typing import List, Tuple
+from typing import Iterator, List, Tuple
 
 from selenium.common.exceptions import (
     ElementClickInterceptedException,
@@ -336,7 +336,9 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
         )
         return segments
 
-    def extract(self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy) -> List[Flight]:
+    def extract(
+        self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy
+    ) -> Iterator[Flight]:
         try:
             search_results = self.wait_until_all_visible(
                 by=By.XPATH,
@@ -359,7 +361,6 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
         if not brand_cabin_classes:
             raise NoSearchResult(airline=self.AIRLINE)
 
-        flights: List[Flight] = []
         logger.info(f"Found {len(search_results)} flights...")
         for index, flight_row_element in enumerate(search_results):
             fares = self.extract_points(flight_row_element, brand_cabin_classes)
@@ -368,19 +369,15 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
 
             segments = self.extract_flight_detail(flight_row_element, departure_date)
             for fare_name, points, cash_fee in fares:
-                flights.append(
-                    Flight(
-                        origin=segments[0].origin,
-                        destination=segments[-1].destination,
-                        cabin_class=cabin_class.value,
-                        airline_cabin_class=fare_name,
-                        points=points,
-                        cash_fee=cash_fee,
-                        segments=segments,
-                    )
+                yield Flight(
+                    origin=segments[0].origin,
+                    destination=segments[-1].destination,
+                    cabin_class=cabin_class.value,
+                    airline_cabin_class=fare_name,
+                    points=points,
+                    cash_fee=cash_fee,
+                    segments=segments,
                 )
-
-        return flights
 
     def _run(
         self,
@@ -388,10 +385,11 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
         destination: str,
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
-    ) -> List[Flight]:
+    ) -> Iterator[Flight]:
         self.continue_search()
         self.load_more()
-        return self.extract(departure_date, cabin_class)
+        for flight in self.extract(departure_date, cabin_class):
+            yield flight
 
 
 if __name__ == "__main__":
@@ -403,11 +401,13 @@ if __name__ == "__main__":
         crawler = DeltaAirlineCrawler()
         travel_departure_date = datetime.date.today() + datetime.timedelta(days=14)
 
-        flights = crawler.run(
-            origin=origin,
-            destination=destination,
-            departure_date=travel_departure_date.isoformat(),
-            cabin_class=cabin_class,
+        flights = list(
+            crawler.run(
+                origin=origin,
+                destination=destination,
+                departure_date=travel_departure_date.isoformat(),
+                cabin_class=cabin_class,
+            )
         )
         end_time = time.perf_counter()
         if flights:
