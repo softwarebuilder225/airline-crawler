@@ -42,7 +42,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
     def _select_origin(self, origin: str) -> None:
         origin_input = self.wait_until_clickable(
             by=By.XPATH,
-            identifier="//input[contains(@id, 'bkmgFlights_origin_trip')]",
+            identifier="//input[contains(@id, 'bkmgFlights_origin_trip_1')]",
             timeout=c.MEDIUM_SLEEP,
         )
         origin_input.send_keys(Keys.CONTROL, "a")
@@ -155,8 +155,8 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         flight_segments_elements = self.wait_until_all_visible(
             by=By.XPATH,
             identifier="//mat-dialog-container//kilo-simple-lightbox//"
-            "kilo-flight-details-pres//kilo-flight-segment-details-cont",
-            timeout=c.MEDIUM_SLEEP,
+                       "kilo-flight-details-pres//kilo-flight-segment-details-cont",
+            timeout=c.HIGH_SLEEP,
         )
 
         for segment_index, segment_element in enumerate(flight_segments_elements):
@@ -165,7 +165,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
             segment_depart_info_element = segment_items[0]
             segment_departure_time_element = self.find_element(
                 by=By.XPATH,
-                identifier='.//div[contains(@class, "flight-timings")]//span[1]',
+                identifier='.//div[contains(@class, "flight-timings")]',
                 from_element=segment_depart_info_element,
             )
             try:
