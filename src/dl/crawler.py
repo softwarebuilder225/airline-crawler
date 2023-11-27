@@ -303,6 +303,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
                     identifier='.//div[contains(@class, "accordion-header-head-date")]/div',
                     from_element=segment_item_header_container,
                 )
+                segment_arrival_date = segment_arrival_date.lower().strip("arrives on ")
                 segment_arrival_date = parse_date(segment_arrival_date, "%a, %b %d")
                 segment_arrival_date = datetime.date.fromisoformat(segment_arrival_date).replace(
                     year=departure_date.year
