@@ -168,6 +168,7 @@ class SeleniumBasedCrawler:
 
 class RequestsBasedAirlineCrawler:
     NEED_VIRTUAL_DISPLAY = False
+    RESPONSE_FORMAT = c.ResponseFormat.Buffered
 
     def __init__(self):
         pass
@@ -207,6 +208,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
     AIRLINE = ""
     REQUIRED_LOGIN = False
     NEED_VIRTUAL_DISPLAY = True
+    RESPONSE_FORMAT = c.ResponseFormat.Streaming
 
     def _select_oneway(self) -> None:
         raise NotImplementedError("`_choose_oneway` should be implemented")

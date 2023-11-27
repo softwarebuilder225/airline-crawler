@@ -34,6 +34,11 @@ class AuthenticationRequiredAirline(Enum):
     HawaiianAirline = "HA"
 
 
+class ResponseFormat(str, Enum):
+    Buffered = "Buffered"
+    Streaming = "Streaming"
+
+
 Credentials = {
     AuthenticationRequiredAirline.HawaiianAirline: [
         AirlineCredential(user_name="zachburau", password="Mgoblue16!"),
