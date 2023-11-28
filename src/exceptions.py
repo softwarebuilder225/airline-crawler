@@ -5,8 +5,6 @@ from src.types import SmartAirlineType
 
 
 class CrawlerException(Exception):
-    pass
-
     def __str__(self):
         if hasattr(self, "message"):
             return self.message

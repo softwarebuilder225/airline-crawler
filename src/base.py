@@ -369,7 +369,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
             logger.error(f"{e.message}")
             return []
         except Exception as e:
-            logger.error(e)
+            logger.error(f"{e}")
             raise e
         finally:
             self.quit_driver()
