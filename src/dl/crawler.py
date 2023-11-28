@@ -344,7 +344,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
             search_results = self.wait_until_all_visible(
                 by=By.XPATH,
                 identifier='//idp-flight-grid/div[contains(@class, "flight-results-grid")]',
-                timeout=c.MEDIUM_SLEEP * 2,
+                timeout=c.HIGHEST_SLEEP * 2,
             )
         except (TimeoutException, NoSuchElementException):
             raise NoSearchResult(airline=self.AIRLINE)
