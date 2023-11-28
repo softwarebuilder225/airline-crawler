@@ -18,7 +18,7 @@ def parse_datetime(time_format_string: str) -> FlightTime:
     parsed_datetime = datetime.datetime.strptime(time_format_string, "%Y-%m-%dT%H:%M:%S.%f%z")
     return FlightTime(
         date=parsed_datetime.date().isoformat(),
-        time=parsed_datetime.time().isoformat(),
+        time=parsed_datetime.time().strftime("%H:%M"),
         timezone=f"{parsed_datetime.tzinfo}",
     )
 
@@ -127,6 +127,7 @@ class AmericanAirlineCrawler(RequestsBasedAirlineCrawler):
                             departure_timezone=segment_departure_datetime.timezone,
                             arrival_date=segment_arrival_datetime.date,
                             arrival_time=segment_arrival_datetime.time,
+                            arrival_timezone=segment_arrival_datetime.timezone,
                             aircraft=segment_aircraft,
                             flight_number=slice_segment.get("flight", {}).get("flightNumber", ""),
                             carrier=slice_segment.get("flight", {}).get("carrierCode"),
@@ -185,3 +186,5 @@ if __name__ == "__main__":
         else:
             print("No result")
         print(f"It took {end_time - start_time} seconds.")
+
+    run("JFK", "LAX", CabinClass.Economy)
