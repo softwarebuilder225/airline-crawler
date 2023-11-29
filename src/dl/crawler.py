@@ -129,11 +129,13 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
             )
 
     def accept_cookie(self):
-        self.click_once_presence(
-            by=By.XPATH,
-            identifier='//ngc-cookie-banner//div[contains(@class, "close-cookie")]//button',
-            timeout=c.MEDIUM_SLEEP,
-        )
+        try:
+            self.find_element(
+                by=By.XPATH,
+                identifier='//ngc-cookie-banner//div[contains(@class, "close-cookie")]//button',
+            )
+        except NoSuchElementException:
+            pass
 
     def _submit(self) -> None:
         self.click_once_clickable(
