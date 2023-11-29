@@ -163,7 +163,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
     def extract_points(
         self, flight_row_element: WebElement, cabin_class: c.CabinClass = c.CabinClass.Economy
     ) -> Optional[Tuple[str, float, CashFee]]:
-        logger.info(f"{self.AIRLINE}: Extracting points...")
+        logger.info(f"{self.AIRLINE.value}: Extracting points...")
         airline_cabin_class = CabinClassCodeMapping[cabin_class]
         price_btn = flight_row_element.find_element(
             By.XPATH,
@@ -203,7 +203,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
             return None
 
     def extract_flight_detail(self, flight_row_element: WebElement) -> List[FlightSegment]:
-        logger.info(f"{self.AIRLINE}: Extracting Flight Detail..")
+        logger.info(f"{self.AIRLINE.value}: Extracting Flight Detail..")
         self.find_and_click_element(
             by=By.XPATH,
             identifier='.//div[contains(@class, "detailsInfo")]//div[contains(@class, "detailsRow")]'
@@ -298,7 +298,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
     def extract(
         self, departure_date: datetime.date, cabin_class: c.CabinClass = c.CabinClass.Economy
     ) -> Iterator[Flight]:
-        logger.info(f"{self.AIRLINE}: Extracting...")
+        logger.info(f"{self.AIRLINE.value}: Extracting...")
         try:
             search_results = self.wait_until_all_visible(
                 by=By.XPATH,
@@ -308,7 +308,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
         except (TimeoutException, StaleElementReferenceException):
             raise NoSearchResult(airline=self.AIRLINE)
 
-        logger.info(f"{self.AIRLINE}: Found {len(search_results)} flights...")
+        logger.info(f"{self.AIRLINE.value}: Found {len(search_results)} flights...")
         for index, flight_row_element in enumerate(search_results):
             try:
                 fare = self.extract_points(flight_row_element, cabin_class=cabin_class)

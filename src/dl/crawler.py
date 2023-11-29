@@ -169,7 +169,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
     def extract_points(
         self, flight_row_element: WebElement, cabin_classes: List[Tuple[int, str]]
     ) -> List[Tuple[str, float, CashFee]]:
-        logger.info(f"{self.AIRLINE}: Found points...")
+        logger.info(f"{self.AIRLINE.value}: Found points...")
         ret = []
         fares = self.find_elements(
             by=By.XPATH,
@@ -205,7 +205,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
         flight_row_element: WebElement,
         departure_date: datetime.date,
     ) -> List[FlightSegment]:
-        logger.info(f"{self.AIRLINE}: extracting flight details...")
+        logger.info(f"{self.AIRLINE.value}: extracting flight details...")
         # click detail button
         self.find_and_click_element(
             by=By.XPATH,
@@ -364,7 +364,7 @@ class DeltaAirlineCrawler(SeleniumBasedAirlineCrawler):
         if not brand_cabin_classes:
             raise NoSearchResult(airline=self.AIRLINE)
 
-        logger.info(f"{self.AIRLINE}: Found {len(search_results)} flights...")
+        logger.info(f"{self.AIRLINE.value}: Found {len(search_results)} flights...")
         for index, flight_row_element in enumerate(search_results):
             fares = self.extract_points(flight_row_element, brand_cabin_classes)
             if not fares:

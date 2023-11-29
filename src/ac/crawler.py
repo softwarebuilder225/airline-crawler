@@ -124,7 +124,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
                 identifier="//abc-button//button[@id='confirmrewards']",
                 timeout=c.MEDIUM_SLEEP,
             )
-            logger.info(f"{self.AIRLINE}: Close primary cookie box...")
+            logger.info(f"{self.AIRLINE.value}: Close primary cookie box...")
 
             self.click_once_clickable(
                 by=By.XPATH,
@@ -132,7 +132,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
                 "//span[@aria-label='Close']",
                 timeout=c.HIGH_SLEEP,
             )
-            logger.info(f"{self.AIRLINE}: Close secondary cookie box...")
+            logger.info(f"{self.AIRLINE.value}: Close secondary cookie box...")
         except TimeoutException:
             raise CannotContinueSearch(
                 airline=self.AIRLINE,
@@ -141,7 +141,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
     def extract_flight_detail(
         self, flight_row_element: WebElement, departure_date: datetime.date
     ) -> List[FlightSegment]:
-        logger.info(f"{self.AIRLINE}: Extracting Flight Details...")
+        logger.info(f"{self.AIRLINE.value}: Extracting Flight Details...")
         flight_segments: List[FlightSegment] = []
 
         # click detail element
@@ -160,7 +160,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         )
 
         for segment_index, segment_element in enumerate(flight_segments_elements):
-            logger.info(f"{self.AIRLINE}: Retrieving segment info => index: {segment_index}...")
+            logger.info(f"{self.AIRLINE.value}: Retrieving segment info => index: {segment_index}...")
             segment_items = segment_element.find_elements(By.XPATH, './/div[@class="container"]')
             segment_depart_info_element = segment_items[0]
             segment_departure_time_element = self.wait_until_presence(
@@ -263,7 +263,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
     def extract_sub_classes_points(
         self, flight_row_element: WebElement, cabin_class: c.CabinClass = c.CabinClass.Economy
     ) -> Optional[Dict[str, dict]]:
-        logger.info(f"{self.AIRLINE}: Extracting Sub Sub Classes points...")
+        logger.info(f"{self.AIRLINE.value}: Extracting Sub Sub Classes points...")
         cabin_class_code = CabinClassCodeMapping[cabin_class]
         points_by_fare_names: Dict[str, dict] = {}
         try:
@@ -317,7 +317,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         cabin_class: c.CabinClass = c.CabinClass.Economy,
     ) -> Iterator[Flight]:
         try:
-            logger.info(f"{self.AIRLINE}: Searching results...")
+            logger.info(f"{self.AIRLINE.value}: Searching results...")
             flight_search_results = self.wait_until_all_visible(
                 by=By.XPATH,
                 identifier='//div[@class="page-container"]//kilo-upsell-cont//kilo-upsell-pres'
@@ -334,9 +334,9 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         if CabinClassCodeMapping[cabin_class] not in provided_cabin_classes:
             raise NoSearchResult(airline=self.AIRLINE)
 
-        logger.info(f"{self.AIRLINE}: Found {len(flight_search_results)} flights...")
+        logger.info(f"{self.AIRLINE.value}: Found {len(flight_search_results)} flights...")
         for index, flight_search_result in enumerate(flight_search_results):
-            logger.info(f"{self.AIRLINE}: Retrieving the detail of search item => index: {index}...")
+            logger.info(f"{self.AIRLINE.value}: Retrieving the detail of search item => index: {index}...")
 
             points_by_fare_names = self.extract_sub_classes_points(flight_search_result, cabin_class)
             if not points_by_fare_names:
