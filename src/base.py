@@ -215,7 +215,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_oneway(self) -> None:
         try:
-            logger.info("Selecting one way...")
+            logger.info(f"{self.AIRLINE}: Selecting one way...")
             self._select_oneway()
         except Exception:
             raise OnewayNotSelectable(
@@ -227,7 +227,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_miles(self) -> None:
         try:
-            logger.info("Selecting miles...")
+            logger.info(f"{self.AIRLINE}: Selecting miles...")
             self._select_miles()
         except Exception:
             raise MileNotSelectable(airline=self.AIRLINE)
@@ -237,7 +237,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_origin(self, origin: str) -> None:
         try:
-            logger.info(f"Selecting origin airport({origin})...")
+            logger.info(f"{self.AIRLINE}: Selecting origin airport({origin})...")
             self._select_origin(origin)
         except AirportNotSupported as e:
             raise e
@@ -249,7 +249,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_destination(self, destination: str) -> None:
         try:
-            logger.info(f"Selecting destination airport({destination})...")
+            logger.info(f"{self.AIRLINE} Selecting destination airport({destination})...")
             self._select_destination(destination)
         except AirportNotSupported as e:
             raise e
@@ -261,7 +261,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
 
     def select_date(self, departure_date: datetime.date) -> None:
         try:
-            logger.info(f"Selecting departure date({departure_date})...")
+            logger.info(f"{self.AIRLINE}: Selecting departure date({departure_date})...")
             self._select_date(departure_date)
         except Exception:
             raise DepartureDateNotSelectable(
@@ -276,14 +276,14 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         raise NotImplementedError("`_submit` should be implemented")
 
     def submit(self):
-        logger.info("Submitting...")
+        logger.info(f"{self.AIRLINE} Submitting...")
         self._submit()
 
     def _login(self):
         pass
 
     def login(self):
-        logger.info("Logging into...")
+        logger.info(f"{self.AIRLINE}: Logging into...")
         self._login()
 
     def search(
@@ -293,7 +293,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         departure_date: datetime.date,
         cabin_class: c.CabinClass = c.CabinClass.Economy,
     ) -> None:
-        logger.info("Searching...")
+        logger.info(f"{self.AIRLINE}: Searching...")
         self.select_oneway()
         self.select_origin(origin)
         self.select_destination(destination)
@@ -358,7 +358,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         try:
             self.setup_driver()
             # self.check_ip_address()
-            logger.info(f"Go to {self.HOME_PAGE_URL}")
+            logger.info(f"{self.AIRLINE} Go to {self.HOME_PAGE_URL}")
             self.driver.get(self.HOME_PAGE_URL)
             if self.REQUIRED_LOGIN:
                 self.login()
@@ -366,10 +366,10 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
             for flight in self._run(origin, destination, departure_date, cabin_class):
                 yield flight
         except (AirportNotSupported, NoSearchResult) as e:
-            logger.error(f"{e.message}")
+            logger.error(f"{self.AIRLINE}: {e.message}")
             return []
         except Exception as e:
-            logger.error(f"{e}")
+            logger.error(f"{self.AIRLINE}: {e}")
             raise e
         finally:
             self.quit_driver()
