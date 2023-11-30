@@ -15,7 +15,6 @@ from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
 from selenium.webdriver.remote.webdriver import WebDriver, WebElement
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.wait import WebDriverWait
-from undetected_chromedriver import Patcher
 
 from src import constants as c
 from src.exceptions import (
@@ -85,17 +84,20 @@ class SeleniumBasedCrawler:
             self.remove_duplicated_undetected_driver()
 
     def duplicate_undetected_driver(self) -> str:
-        self._driver_dir = os.path.normpath(tempfile.mkdtemp())
-        driver_path = os.path.join(self._driver_dir, "chromedriver")
-        origin_driver_executable_path = os.path.join(Patcher.data_path, "undetected_chromedriver")
-        shutil.copyfile(origin_driver_executable_path, driver_path)
-        driver_permission = os.stat(driver_path)
-        os.chmod(driver_path, driver_permission.st_mode | stat.S_IEXEC)
-        return driver_path
+        if c.CHROME_DRIVER_PATH:
+            logger.info("Duplicating undetected driver")
+            self._driver_dir = os.path.normpath(tempfile.mkdtemp())
+            driver_path = os.path.join(self._driver_dir, "chromedriver")
+            shutil.copyfile(c.CHROME_DRIVER_PATH, driver_path)
+            logger.info(f"Duplicated at {driver_path}")
+            driver_permission = os.stat(driver_path)
+            os.chmod(driver_path, driver_permission.st_mode | stat.S_IEXEC)
+            return driver_path
 
     def remove_duplicated_undetected_driver(self):
         if self._driver_dir:
             shutil.rmtree(self._driver_dir)
+            logger.info("Deleted duplicated chrome driver")
 
     def save_screenshot(self, file_name):
         self.driver.save_screenshot(file_name)

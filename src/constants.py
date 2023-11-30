@@ -11,6 +11,7 @@ HIGHEST_SLEEP = 60
 RETRY_COUNT = 2
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CHROME_DRIVER_PATH = os.getenv("CHROME_DRIVER_PATH")
 AirlineCredential = namedtuple("Credential", ["user_name", "password"])
 
 
