@@ -1,6 +1,10 @@
 import datetime
 import logging
+import os
 import re
+import shutil
+import stat
+import tempfile
 import traceback
 from typing import Iterator, List, Optional
 
@@ -11,6 +15,7 @@ from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
 from selenium.webdriver.remote.webdriver import WebDriver, WebElement
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.wait import WebDriverWait
+from undetected_chromedriver import Patcher
 
 from src import constants as c
 from src.exceptions import (
@@ -36,6 +41,7 @@ class SeleniumBasedCrawler:
     def __init__(self):
         self._driver = None
         self.proxy_service = PrivateProxyService()
+        self._driver_dir = None
 
     def setup_driver(self):
         logger.info("Setting Web Driver...")
@@ -64,10 +70,8 @@ class SeleniumBasedCrawler:
 
         chrome_options.add_argument(f"--load-extension={proxy_extension.directory}")
 
-        driver = uc.Chrome(
-            options=chrome_options,
-            desired_capabilities=caps,
-        )
+        driver_path = self.duplicate_undetected_driver()
+        driver = uc.Chrome(options=chrome_options, desired_capabilities=caps, driver_executable_path=driver_path)
 
         driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         self._driver = driver
@@ -78,6 +82,20 @@ class SeleniumBasedCrawler:
         if self.driver is not None:
             self.driver.quit()
             self._driver = None
+            self.remove_duplicated_undetected_driver()
+
+    def duplicate_undetected_driver(self) -> str:
+        self._driver_dir = os.path.normpath(tempfile.mkdtemp())
+        driver_path = os.path.join(self._driver_dir, "chromedriver")
+        origin_driver_executable_path = os.path.join(Patcher.data_path, "undetected_chromedriver")
+        shutil.copyfile(origin_driver_executable_path, driver_path)
+        driver_permission = os.stat(driver_path)
+        os.chmod(driver_path, driver_permission.st_mode | stat.S_IEXEC)
+        return driver_path
+
+    def remove_duplicated_undetected_driver(self):
+        if self._driver_dir:
+            shutil.rmtree(self._driver_dir)
 
     def save_screenshot(self, file_name):
         self.driver.save_screenshot(file_name)
