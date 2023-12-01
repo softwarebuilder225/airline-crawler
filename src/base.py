@@ -259,7 +259,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         try:
             logger.info(f"{self.AIRLINE.value}: Selecting origin airport({origin})...")
             self._select_origin(origin)
-        except AirportNotSupported as e:
+        except (AirportNotSupported, OriginNotSelectable) as e:
             raise e
         except Exception:
             raise OriginNotSelectable(airline=self.AIRLINE, airport=origin)
@@ -378,7 +378,7 @@ class SeleniumBasedAirlineCrawler(SeleniumBasedCrawler):
         try:
             self.setup_driver()
             # self.check_ip_address()
-            logger.info(f"{self.AIRLINE.value} Go to {self.HOME_PAGE_URL}")
+            logger.info(f"{self.AIRLINE.value}: Go to {self.HOME_PAGE_URL}")
             self.driver.get(self.HOME_PAGE_URL)
             if self.REQUIRED_LOGIN:
                 self.login()

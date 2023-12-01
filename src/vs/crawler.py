@@ -129,8 +129,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
         try:
             self.click_once_clickable(
                 by=By.XPATH,
-                identifier='//*[@id="gdpr-banner-blurred-background"]//'
-                'button[contains(@class, "gdpr-banner-accept-btn")]',
+                identifier='//button[@id="privacy-btn-reject-all"]',
                 timeout=c.LOW_SLEEP,
             )
         except TimeoutException:
@@ -139,7 +138,7 @@ class VirginAtlanticCrawler(SeleniumBasedAirlineCrawler):
     def _submit(self) -> None:
         self.click_once_clickable(
             by=By.XPATH,
-            identifier="//button[@id='btnSubmit']",
+            identifier="//button[@id='btn-book-submit']",
             timeout=c.MEDIUM_SLEEP,
         )
 

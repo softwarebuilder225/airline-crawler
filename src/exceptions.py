@@ -38,8 +38,11 @@ class OnewayNotSelectable(CrawlerException):
 
 
 class OriginNotSelectable(CrawlerException):
-    def __init__(self, airline: SmartAirlineType, airport: str):
+    def __init__(self, airline: SmartAirlineType, airport: str, reason: Optional[str] = None):
         self.message = f"Not able to select origin {airport} on {airline} "
+        if reason:
+            self.message += f"Reasons: {reason}"
+
         super().__init__(self.message)
 
 
@@ -62,8 +65,10 @@ class DepartureDateNotSelectable(CrawlerException):
 
 
 class CannotContinueSearch(CrawlerException):
-    def __init__(self, airline: SmartAirlineType):
+    def __init__(self, airline: SmartAirlineType, reason: Optional[str]):
         self.message = f"Not able to continue search on {airline}"
+        if reason:
+            self.message += f"Reasons: {reason}"
         super().__init__(self.message)
 
 
