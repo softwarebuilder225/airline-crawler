@@ -46,6 +46,7 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
                 identifier="//input[contains(@id, 'bkmgFlights_origin_trip_1')]",
                 timeout=c.MEDIUM_SLEEP * 2,
             )
+            self.click_element(origin_input)
         except (TimeoutException, NoSuchElementException) as e:
             raise OriginNotSelectable(
                 airline=self.AIRLINE, airport=origin, reason=f"Error happened when clicking origin element {e}"
