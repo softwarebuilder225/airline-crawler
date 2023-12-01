@@ -12,7 +12,7 @@ from selenium.webdriver.remote.webdriver import WebElement
 from src import constants as c
 from src.ac.constants import CabinClassCodeMapping
 from src.base import SeleniumBasedAirlineCrawler
-from src.exceptions import CannotContinueSearch, NoSearchResult
+from src.exceptions import CannotContinueSearch, NoSearchResult, OriginNotSelectable
 from src.schema import CashFee, Flight, FlightSegment
 from src.utils import convert_k_to_float, extract_digits
 
@@ -40,20 +40,32 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
         )
 
     def _select_origin(self, origin: str) -> None:
-        origin_input = self.wait_until_clickable(
-            by=By.XPATH,
-            identifier="//input[contains(@id, 'bkmgFlights_origin_trip_1')]",
-            timeout=c.MEDIUM_SLEEP * 2,
-        )
-        origin_input.send_keys(Keys.CONTROL, "a")
-        origin_input.send_keys(origin)
-        time.sleep(c.LOW_SLEEP)
+        try:
+            origin_input = self.wait_until_clickable(
+                by=By.XPATH,
+                identifier="//input[contains(@id, 'bkmgFlights_origin_trip_1')]",
+                timeout=c.MEDIUM_SLEEP * 2,
+            )
+        except (TimeoutException, NoSuchElementException) as e:
+            raise OriginNotSelectable(
+                airline=self.AIRLINE, airport=origin, reason=f"Error happened when clicking origin element {e}"
+            )
+        else:
+            origin_input.send_keys(Keys.CONTROL, "a")
+            origin_input.send_keys(origin)
+            time.sleep(c.LOW_SLEEP)
 
-        self.click_once_clickable(
-            by=By.XPATH,
-            identifier='//ul[@id="bkmgFlights_origin_trip_1OptionsPanel"]' '/li[1]//div[@class="location-info-main"]',
-            timeout=c.MEDIUM_SLEEP * 2,
-        )
+        try:
+            self.click_once_clickable(
+                by=By.XPATH,
+                identifier='//ul[@id="bkmgFlights_origin_trip_1OptionsPanel"]'
+                '/li[1]//div[@class="location-info-main"]',
+                timeout=c.MEDIUM_SLEEP * 2,
+            )
+        except (TimeoutException, NoSuchElementException) as e:
+            raise OriginNotSelectable(
+                airline=self.AIRLINE, airport=origin, reason=f"Error happened when selecting airport {e}"
+            )
 
     def _select_destination(self, destination: str) -> None:
         destination_input = self.wait_until_visible(
@@ -130,13 +142,11 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
                 by=By.XPATH,
                 identifier="//mat-dialog-container//kilo-simple-lightbox//div[@id='mat-dialog-title-0']"
                 "//span[@aria-label='Close']",
-                timeout=c.HIGH_SLEEP,
+                timeout=c.HIGHEST_SLEEP,
             )
             logger.info(f"{self.AIRLINE.value}: Close secondary cookie box...")
-        except TimeoutException:
-            raise CannotContinueSearch(
-                airline=self.AIRLINE,
-            )
+        except (TimeoutException, NoSuchElementException) as e:
+            raise CannotContinueSearch(airline=self.AIRLINE, reason=f"{e}")
 
     def extract_flight_detail(
         self, flight_row_element: WebElement, departure_date: datetime.date
@@ -151,11 +161,12 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
             '//span[contains(@class, "links")]//a[contains(@class, "detail-link")]',
             from_element=flight_row_element,
         )
+        time.sleep(c.LOW_SLEEP)
 
         flight_segments_elements = self.wait_until_all_visible(
             by=By.XPATH,
             identifier="//mat-dialog-container//kilo-simple-lightbox//"
-                       "kilo-flight-details-pres//kilo-flight-segment-details-cont",
+            "kilo-flight-details-pres//kilo-flight-segment-details-cont",
             timeout=c.HIGH_SLEEP,
         )
 
@@ -163,10 +174,8 @@ class AirCanadaCrawler(SeleniumBasedAirlineCrawler):
             logger.info(f"{self.AIRLINE.value}: Retrieving segment info => index: {segment_index}...")
             segment_items = segment_element.find_elements(By.XPATH, './/div[@class="container"]')
             segment_depart_info_element = segment_items[0]
-            segment_departure_time_element = self.wait_until_presence(
-                by=By.XPATH,
-                identifier='.//div[contains(@class, "flight-timings")]',
-                timeout=c.MEDIUM_SLEEP,
+            segment_departure_time_element = segment_depart_info_element.find_element(
+                by=By.XPATH, value='.//div[contains(@class, "flight-timings")]'
             )
             try:
                 segment_departure_day_element = segment_depart_info_element.find_element(
@@ -397,7 +406,7 @@ if __name__ == "__main__":
         print(f"It took {end_time - start_time} seconds.")
 
     # run("PVG", "ICN", c.CabinClass.Economy)
-    run("JFK", "LAX", c.CabinClass.Economy)
+    run("JFK", "LHR", c.CabinClass.Economy)
     # run("YVR", "YYZ", c.CabinClass.PremiumEconomy)
     # run("YVR", "YYZ", c.CabinClass.Business)
     # run("KUL", "YYZ", c.CabinClass.First)
