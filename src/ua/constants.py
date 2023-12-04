@@ -6,3 +6,11 @@ CabinClassCodeMapping = {
     CabinClass.Business: "MIN-BUSINESS-SURP",
     CabinClass.First: "MIN-BUSINESS-DISP",
 }
+
+# Mapping for Zenrows
+CabinClassZenrowsCodeMapping = {
+    CabinClass.Economy: "Economy",
+    CabinClass.PremiumEconomy: "Premium Economy",
+    CabinClass.Business: "Business",
+    CabinClass.First: "First",
+}
