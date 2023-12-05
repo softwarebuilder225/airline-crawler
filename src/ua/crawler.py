@@ -53,6 +53,7 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                 f"d={departure_date.isoformat()}&tt=1&at=1&sc=7&px=1&taxng=1&newHP=True&clm=7&st=bestmatches&tqp=A"
             )
 
+            # TODO: Need to update the params so that it returns asap when UA does not support route
             params = {
                 "url": url,
                 "apikey": c.ZENROWS_API_KEY,
@@ -75,7 +76,7 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
             flight_cards = soup.find_all("div", class_="app-components-Shopping-GridItem-styles__flightRow--QbVXL")
 
             for flight_data in flight_cards:
-                points_and_cash = self.extract_points(flight_data)
+                points_and_cash = self.extract_points(flight_data, cabin_class)
                 if points_and_cash is None:
                     continue
 
@@ -192,4 +193,5 @@ if __name__ == "__main__":
             print("No result")
         print(f"It took {end_time - start_time} seconds.")
 
-    run("DFW", "JFK", CabinClass.Economy)
+    run("GMP", "ICN", CabinClass.Economy)
+    # run("DFW", "JFK", CabinClass.Economy)
