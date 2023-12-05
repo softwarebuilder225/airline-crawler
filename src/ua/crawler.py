@@ -10,7 +10,7 @@ from src.constants import Airline, CabinClass
 from src.exceptions import LiveCheckerException
 from src.schema import CashFee, Flight, FlightSegment
 from src.ua.constants import CabinClassZenrowsCodeMapping
-from src.utils import convert_k_to_float, extract_currency_and_amount
+from src.utils import convert_k_to_float, extract_currency_and_amount, parse_time
 
 
 class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
@@ -86,7 +86,7 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                 arrival_data = flight_data.find(
                     "div", class_="app-components-Shopping-FlightInfoBlock-styles__arrivalTime--AXo5U"
                 )
-                arrival_day = arrival_data.find(
+                arrival_date = arrival_data.find(
                     "div", class_="app-components-Shopping-FlightInfoBlock-styles__specialMsg--BFgnv"
                 ).text.strip()
 
@@ -123,9 +123,11 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                         .find("span")
                         .text.strip()
                     )
+                    leg_duration = f'PT{leg_duration.replace(", ", "")}'
+
                     times = leg.find_all("span", class_="app-components-Shopping-FlightInfoBlock-styles__time--CaNGp")
-                    departure_time = times[0].text.strip()
-                    arrival_time = times[1].text.strip()
+                    departure_time = parse_time(times[0].text.strip(), "%I:%M %p")
+                    arrival_time = parse_time(times[1].text.strip(), "%I:%M %p")
 
                     flight_no_carrier = leg.find(
                         "div", class_="app-components-Shopping-FlightDetailCard-styles__aircraftInfo--QbI6w"
@@ -142,7 +144,7 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                             departure_date=segment_departure_date,
                             departure_time=departure_time,
                             departure_timezone="",
-                            arrival_date=arrival_day,
+                            arrival_date=arrival_date,
                             arrival_time=arrival_time,
                             arrival_timezone="",
                             aircraft=segment_aircraft,
@@ -193,5 +195,5 @@ if __name__ == "__main__":
             print("No result")
         print(f"It took {end_time - start_time} seconds.")
 
-    run("GMP", "ICN", CabinClass.Economy)
+    run("JFK", "LAX", CabinClass.Economy)
     # run("DFW", "JFK", CabinClass.Economy)
