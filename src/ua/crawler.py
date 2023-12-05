@@ -10,7 +10,12 @@ from src.constants import Airline, CabinClass
 from src.exceptions import LiveCheckerException
 from src.schema import CashFee, Flight, FlightSegment
 from src.ua.constants import CabinClassZenrowsCodeMapping
-from src.utils import convert_k_to_float, extract_currency_and_amount
+from src.utils import (
+    convert_k_to_float,
+    extract_currency_and_amount,
+    extract_digits,
+    parse_time,
+)
 
 
 class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
@@ -83,21 +88,13 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                 points, cash_fee = points_and_cash
                 segments: List[FlightSegment] = []
 
-                arrival_data = flight_data.find(
-                    "div", class_="app-components-Shopping-FlightInfoBlock-styles__arrivalTime--AXo5U"
-                )
-                arrival_day = arrival_data.find(
-                    "div", class_="app-components-Shopping-FlightInfoBlock-styles__specialMsg--BFgnv"
-                ).text.strip()
-
                 flight_details_data = flight_data.find(
                     "div", class_="app-components-Shopping-FlightDetailCard-styles__flightDetails--dXkgx"
                 )
                 flight_legs = flight_details_data.find_all(
                     "div", class_="app-components-Shopping-FlightDetailCard-styles__detailflightInfo--bzsXK"
                 )
-
-                segment_departure_date = departure_date.isoformat()
+                segment_departure_date = departure_date
 
                 for leg in flight_legs:
                     origin_airport_code = (
@@ -123,9 +120,11 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                         .find("span")
                         .text.strip()
                     )
+                    leg_duration = f'PT{leg_duration.replace(", ", "")}'
+
                     times = leg.find_all("span", class_="app-components-Shopping-FlightInfoBlock-styles__time--CaNGp")
-                    departure_time = times[0].text.strip()
-                    arrival_time = times[1].text.strip()
+                    departure_time = parse_time(times[0].text.strip(), "%I:%M %p")
+                    arrival_time = parse_time(times[1].text.strip(), "%I:%M %p")
 
                     flight_no_carrier = leg.find(
                         "div", class_="app-components-Shopping-FlightDetailCard-styles__aircraftInfo--QbI6w"
@@ -135,14 +134,33 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                     aircraft = flight_no_carrier.split("(", 2)[1]
                     segment_aircraft = aircraft.replace(")", "")
 
+                    arrival_date_data = leg.find(
+                        "ul",
+                        {
+                            "class": "app-components-Shopping-FlightDetailCard-styles__detailItemGrid--cs2Su",
+                            "aria-label": "advisories",
+                        },
+                    )
+                    if arrival_date_data:
+                        arrival_dates = [
+                            ele.text for ele in arrival_date_data.find_all("span") if "arrival" in ele.text
+                        ]
+                        if arrival_dates:
+                            day_delta = int(extract_digits(arrival_dates[0]))
+                            segment_arrival_date = segment_departure_date + datetime.timedelta(days=day_delta)
+                        else:
+                            segment_arrival_date = segment_departure_date
+                    else:
+                        segment_arrival_date = segment_departure_date
+
                     segments.append(
                         FlightSegment(
                             origin=origin_airport_code,
                             destination=dest_airport_code,
-                            departure_date=segment_departure_date,
+                            departure_date=segment_departure_date.isoformat(),
                             departure_time=departure_time,
                             departure_timezone="",
-                            arrival_date=arrival_day,
+                            arrival_date=segment_arrival_date.isoformat(),
                             arrival_time=arrival_time,
                             arrival_timezone="",
                             aircraft=segment_aircraft,
@@ -151,6 +169,7 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                             duration=leg_duration,
                         )
                     )
+                    segment_departure_date = segment_arrival_date
 
                 yield Flight(
                     origin=origin,
@@ -193,5 +212,5 @@ if __name__ == "__main__":
             print("No result")
         print(f"It took {end_time - start_time} seconds.")
 
-    run("GMP", "ICN", CabinClass.Economy)
+    run("JFK", "LAX", CabinClass.Economy)
     # run("DFW", "JFK", CabinClass.Economy)
