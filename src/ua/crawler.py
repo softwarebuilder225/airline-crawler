@@ -1,4 +1,5 @@
 import datetime
+import logging
 from typing import Iterator, List, Optional, Tuple
 
 import requests
@@ -16,6 +17,8 @@ from src.utils import (
     extract_digits,
     parse_time,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
@@ -72,19 +75,22 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                 "premium_proxy": "true",
                 "block_resources": "image,media,font",
             }
-
+            logger.info("Making Zenrows calls...")
             response = requests.get("https://api.zenrows.com/v1/", params=params)
-
+            logger.info("Got Zenrows response...")
             content = response.content
             soup = BeautifulSoup(content, "lxml")
 
             flight_cards = soup.find_all("div", class_="app-components-Shopping-GridItem-styles__flightRow--QbVXL")
 
-            for flight_data in flight_cards:
+            logger.info(f"Found {len(flight_cards)} flights...")
+            for index, flight_data in enumerate(flight_cards):
+                logger.info(f"Parsing {index + 1}th flight...")
                 points_and_cash = self.extract_points(flight_data, cabin_class)
                 if points_and_cash is None:
                     continue
 
+                logger.info(f"{index + 1}th flight has prices and cash...")
                 points, cash_fee = points_and_cash
                 segments: List[FlightSegment] = []
 
