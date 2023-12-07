@@ -68,10 +68,7 @@ class UnitedAirlineCrawler(RequestsBasedAirlineCrawler):
                 "js_render": "true",
                 "antibot": "true",
                 "wait_for": "#flightResults-content",
-                "js_instructions": """
-                [{"evaluate":"const buttons = document.querySelectorAll('.atm-c-btn.atm-c-btn--link.atm-c-btn--small');
-                buttons.forEach(button => {if (button.getAttribute('aria-label') === 'Details') {button.click();}});"},
-                {"wait":5000}]""",
+                "js_instructions": """[{"evaluate":"const buttons = document.querySelectorAll('.atm-c-btn.atm-c-btn--link.atm-c-btn--small'); buttons.forEach(button => {if (button.getAttribute('aria-label') === 'Details') {button.click();}});"},{"wait":5000}]""",
                 "premium_proxy": "true",
                 "block_resources": "image,media,font",
             }
